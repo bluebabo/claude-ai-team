@@ -13,14 +13,20 @@ HOME = pathlib.Path.home()
 HERE = pathlib.Path(__file__).resolve().parent
 WORK = HERE / '_work'
 STATE, LOG, LOCK = WORK / 'state.json', WORK / 'log.md', WORK / 'agy.lock'
-SECRETS = HERE / 'secret_words.txt'  # 외부 팀원에게 보내면 안 되는 낱말 (한 줄에 하나 · 깃에 올리지 않는다)
+SECRETS = HERE / 'secret_words.txt'  # 학습 끔을 확인하지 않은 외부 팀원에게 보내면 안 되는 낱말 (한 줄에 하나 · 깃에 올리지 않는다)
+TRAIN_OFF = HERE / 'training_off.txt'  # 사용자가 계정에서 학습 활용을 끈 것을 확인한 팀원 — 이 팀원은 막지 않는다 (한 줄에 하나 · 깃에 올리지 않는다)
 SEATS = {'agy': '차장', 'codex': '사원', 'copilot': '사원', 'ollama': '인턴'}
 AGY_SET = HOME / '.gemini' / 'antigravity-cli' / 'settings.json'
 CODEX_CFG, CODEX_AUTH = HOME / '.codex' / 'config.toml', HOME / '.codex' / 'auth.json'
 EXTRA = [os.path.expandvars(p) for p in (r'%APPDATA%\npm', r'%ProgramFiles%\nodejs', r'%LOCALAPPDATA%\agy\bin', r'%LOCALAPPDATA%\Programs\Ollama')]
 KEYS = ('GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_APPLICATION_CREDENTIALS', 'AGY_ADC_AUTH', 'GOOGLE_GEMINI_BASE_URL',
         'OPENAI_API_KEY', 'CODEX_API_KEY', 'OPENAI_BASE_URL')
-WORDS = [w.strip() for w in SECRETS.read_text('utf-8').splitlines() if w.strip() and not w.lstrip().startswith('#')] if SECRETS.exists() else []
+def lines(p):
+    return [w.strip() for w in p.read_text('utf-8-sig').splitlines() if w.strip() and not w.lstrip().startswith('#')] if p.exists() else []
+
+
+WORDS = lines(SECRETS)
+OFF = {w.split()[0] for w in lines(TRAIN_OFF)}
 SECRET = re.compile('|'.join([r'[\w.+-]+@[\w-]+\.[\w.]+'] + [re.escape(w) for w in WORDS]))
 LIMIT = re.compile(r'quota|rate.?limit|429|exhaust|usage limit|credits?\b|too many requests', re.I)
 # 기술 일은 지어내기 금지, 창작 일만 허용
@@ -101,11 +107,13 @@ def status():
             print(f'! 환경변수 {k} 가 설정돼 있음 — ai.cmd 는 지우고 부르지만 다른 도구가 쓰면 요금이 난다')
     for seat, rank in SEATS.items():
         exe = find(seat)
-        print(f'{rank} {seat:8}: ' + (exe or '미설치'))
+        guard = '' if seat == 'ollama' or not exe else ' · 학습 끔 확인 — 막지 않음' if seat in OFF else ' · 학습 끔 미확인 — 메일 주소·기밀 낱말 막음'
+        print(f'{rank} {seat:8}: ' + (exe or '미설치') + guard)
     for k, t in jload(STATE).items():
         if t > time.time():
             print(f'  쉬는 중: {k} — {(t - time.time()) / 3600:.1f}시간 (한도 소진 추정)')
-    print(f'  기밀 낱말: {len(WORDS)}개 ({SECRETS.name})' + ('' if WORDS else ' — 없음. secret_words.example.txt 를 secret_words.txt 로 복사해 채운다'))
+    print(f'  학습 끔 확인: {", ".join(sorted(OFF)) or "없음"} ({TRAIN_OFF.name})')
+    print(f'  기밀 낱말: {len(WORDS)}개 ({SECRETS.name}, 학습 끔 미확인 팀원에게만)' + ('' if WORDS else ' — 없음. secret_words.example.txt 를 secret_words.txt 로 복사해 채운다'))
     if find('agy'):
         v = jload(AGY_SET).get('useG1Credits')
         print(f'  agy useG1Credits = {v} (키가 없으면 기본값 꺼짐 — agy 가 실행할 때마다 설정 파일을 다시 써서 기본값은 적지 않는다)' + ('  ← 켜져 있다! agy 에서 /config → Use AI Credits Off' if v else ''))
@@ -209,8 +217,9 @@ def run(seat, task_file, files, minutes=10, model=None, secret_ok=False):
     d.mkdir()
     task = attach(PREFACE + pathlib.Path(task_file).read_text('utf-8'), files, seat, d)
     hit = SECRET.search(task)
-    if hit and seat != 'ollama' and not secret_ok:
-        sys.exit(f'기밀 낱말 「{hit.group()}」 — 외부 팀원에게 보내지 않는다. 지우거나 ollama 로, 사용자가 허락했으면 --secret-ok')
+    if hit and seat != 'ollama' and seat not in OFF and not secret_ok:
+        shutil.rmtree(d)  # 막힌 호출은 빈 작업 폴더를 남기지 않는다
+        sys.exit(f'기밀 낱말 「{hit.group()}」 — {seat} 는 학습 끔 미확인이라 보내지 않는다. 지우거나 학습 끔을 확인한 팀원·ollama 로, 사용자가 허락했으면 --secret-ok')
     if len(task) > 12000 and seat == 'ollama':
         sys.exit('인턴은 1만2천 자까지 — 쪼개서 맡긴다')
     (d / 'prompt.md').write_text(task, 'utf-8')

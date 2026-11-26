@@ -1,8 +1,9 @@
 # 호출 결과·로그·한도 상태 (PC 마다 다르고 지시문 원문이 들어 있다)
 _work/
 
-# 내 기밀 낱말 목록
+# 내 기밀 낱말 목록 · 학습 끔을 확인한 팀원 목록
 secret_words.txt
+training_off.txt
 
 __pycache__/
 *.pyc
