@@ -34,7 +34,7 @@ What each member needs (show this table to the user):
 
 After the user says yes:
 
-1. Ask where to install it: this project only (`.claude/skills/claude-ai-team/`) or all projects (`~/.claude/skills/claude-ai-team/`). Then `git clone https://github.com/bluebabo/claude-ai-team <that folder>`
+1. Install it into the **user skills folder Claude Code already uses on this PC**: `git clone https://github.com/bluebabo/claude-ai-team "%USERPROFILE%\.claude\skills\claude-ai-team"` (all projects — the default). Use a project's own `.claude\skills\` only if the user asks for one project. **Do not create any other folder** (no work, common or tools folders) — the skill keeps its results and logs in `_work\` inside its own folder
 2. Run `ai.cmd status` and show the user which members are installed, missing, or logged in
 3. For each member the user picked, **ask before installing**: `npm install -g @openai/codex` · `npm install -g @github/copilot` · Ollama from [ollama.com](https://ollama.com), then `ollama pull qwen2.5:7b` · agy following Google's instructions. In PowerShell, if `npm.ps1` is blocked by the execution policy, use `npm.cmd` (and `codex.cmd`, `copilot.cmd` for login); do not change the policy
 4. The user handles logins: tell them to run `codex login` ("Sign in with ChatGPT") and `copilot login` themselves, and to sign in to agy with their Google account. Then show the [training opt-out table](#학습-끄기-표--training-opt-out-table) and have the user turn off training in each account. When they confirm, write one `<member> <date>` line per member to `training_off.txt` (e.g., `codex 2026-11-26`). Never type passwords, change account settings, create API keys, or accept plans on their behalf
@@ -70,7 +70,7 @@ Never buy a plan or credits, add a payment method, set an API key environment va
 
 사용자가 쓰겠다고 하면
 
-1. 어디에 둘지 묻는다 — 이 프로젝트만(`.claude/skills/claude-ai-team/`) 또는 모든 프로젝트(`~/.claude/skills/claude-ai-team/`). 그다음 `git clone https://github.com/bluebabo/claude-ai-team <그 폴더>`
+1. 이 PC 에서 Claude Code 가 **이미 쓰는 사용자 스킬 폴더**에 받는다: `git clone https://github.com/bluebabo/claude-ai-team "%USERPROFILE%\.claude\skills\claude-ai-team"` (모든 프로젝트 — 기본). 한 프로젝트 전용(그 프로젝트의 `.claude\skills\`)은 사용자가 그렇게 말할 때만. **다른 폴더(작업·공용·도구 폴더)는 만들지 않는다** — 결과·기록은 스킬 폴더 안 `_work\` 에 둔다
 2. `ai.cmd status` 를 돌려 팀원별로 설치됨·없음·로그인 상태를 사용자에게 보여 준다
 3. 사용자가 고른 팀원마다 **설치 전에 묻는다**: `npm install -g @openai/codex` · `npm install -g @github/copilot` · Ollama 는 [ollama.com](https://ollama.com) 에서 설치 후 `ollama pull qwen2.5:7b` · agy 는 Google 안내대로. PowerShell 에서 실행 정책 때문에 `npm.ps1` 이 막히면 `npm.cmd` 로 부른다(로그인도 `codex.cmd`·`copilot.cmd`). 실행 정책은 바꾸지 않는다
 4. 로그인은 사용자 몫이다 — `codex login`(「Sign in with ChatGPT」), `copilot login`, agy 의 Google 로그인을 직접 하도록 알려 준다. 이어서 아래 [학습 끄기 표](#학습-끄기-표--training-opt-out-table)를 보여 주고 계정마다 학습 활용을 끄게 한다. 사용자가 껐다고 하면 `training_off.txt` 에 팀원마다 `<팀원> <날짜>` 한 줄씩 적는다 (예: `codex 2026-11-26`). 비밀번호 입력·계정 설정 바꾸기·API 키 만들기·요금제 수락은 대신 하지 않는다
@@ -142,10 +142,11 @@ Claude Code 에게 이렇게 말하면 된다:
 
 ## 설치
 
-1. 이 저장소를 Claude Code 스킬 폴더에 받는다 — 한 프로젝트면 `.claude/skills/claude-ai-team/`, 모든 프로젝트면 `~/.claude/skills/claude-ai-team/`
+1. 이 저장소를 이 PC 의 Claude Code 사용자 스킬 폴더에 받는다 (모든 프로젝트에서 쓰인다. 한 프로젝트 전용은 그 프로젝트의 `.claude\skills\claude-ai-team`)
    ```
-   git clone https://github.com/bluebabo/claude-ai-team .claude/skills/claude-ai-team
+   git clone https://github.com/bluebabo/claude-ai-team "%USERPROFILE%\.claude\skills\claude-ai-team"
    ```
+   그 밖의 폴더는 만들지 않는다 — 결과·기록은 스킬 폴더 안 `_work\`
 2. Python 3.8 이상 (`py` 런처나 `python`). 다른 파이썬을 쓰려면 `set AI_PYTHON=C:\경로\python.exe`
 3. **쓸 팀원만** 설치하고 로그인한다. 로그인은 사람이 직접 한다
 
@@ -189,13 +190,14 @@ ai.cmd run ollama 지시.md 회의메모.txt           기밀이어도 된다 (�
 | 별명 | 가족·등급 (2026-11) | 쓰는 곳 |
 |---|---|---|
 | `basic` | Hydrogen Medium | 기본 (안 쓰면 이것) |
-| `light` | Hydrogen Low | 단순·대량 (추출·분류·표 정리) |
-| `deep` | Argon High | 복잡한 일만 |
+| `light` | Hydrogen Low | 단순·대량 (추출·분류·표 정리·그림 한 장 판독 — 18초 시험) |
+| `think` | Neon High | 고급 추론 |
+| `deep` | Carbon High (Argon 자리를 이었다) | 가장 어려운 일만 |
 
 - `agy models` 목록에서 `gemini-<버전>-<가족>-<등급>` 중 버전이 가장 높은 것을 고른다. 목록은 하루 한 번 받아 `_work/agy_models.txt` 에 둔다 (받는 데 약 4초)
 - 표에 없는 새 가족이 지금 것보다 버전이 높으면 `basic`·`light` 는 그쪽으로 옮기고 `[ai] ★` 줄을 찍는다. `deep` 은 알림만. 가족이 아예 없으면 agy 기본 모델로 돌며 경고한다
 - 쓸 수 있는 모델은 계정·시기마다 다르다 — `ai.cmd status` 의 별명 줄로 보고, 다르면 `ai.py` 의 `AGY_ALIAS` 한 줄을 고친다
-- 차장 한도는 모델 묶음(Gemini · Claude/GPT · Argon)마다 따로라 호출기도 묶음별로 쉰다
+- 차장 한도는 모델 묶음(Gemini · Claude/GPT · Argon)마다 따로라 호출기도 묶음별로 쉰다. Carbon 의 묶음은 미확인이라 따로 쉬게 해 Gemini 묶음까지 막지 않는다
 - `codex` 기본 모델은 `gpt-6-luna` — 다른 모델은 `--model` 로
 
 ## 요금 방어
@@ -248,6 +250,7 @@ _work/                    결과·로그·한도 상태 (자동 생성, 깃에 �
 
 ## 바뀐 것 · Changelog
 
+- **1.3.0** (2026-11-30) — 다른 스킬과 함께 쓸 때도 같은 기준으로 나누고, 그 스킬의 「직원 스킬과 함께」 표를 따른다. 첫 짝은 영상 자동 편집 스킬 [editnado](https://github.com/bluebabo/editnado) (장면 판독은 차장, 받아쓰기 후보는 인턴, 제목·블로그는 사원, PC 가 굽는 동안 동시에). 개인 자료(얼굴 사진·녹음·위치)는 학습 끄기와 별개로 보내기 전에 묻는다. 설치는 이 PC 의 사용자 스킬 폴더(`%USERPROFILE%\.claude\skills\`)에 하고 다른 폴더를 만들지 않는다. 차장 별명에 `think`(Neon High)를 더하고 `deep` 을 Carbon High 로. 인턴 서버가 꺼져 있으면 저절로 띄운다 · When another skill is in use, split its work the same way and follow its "with the AI team" table; first pairing: editnado (contact sheet to agy, transcript typos to Ollama, titles and blog to Codex, all while the PC renders). Personal data (faces, voice transcripts, locations) needs the user's OK before going to an online member, regardless of training opt-out. Install into the user skills folder (`%USERPROFILE%\.claude\skills\`) and create no other folders. New agy alias `think` (Neon High); `deep` is now Carbon High. The Ollama server is started automatically when it is off
 - **1.2.0** (2026-11-26) — 목적을 효율(토큰·시간·팀원 성격)로 밝히고 조직도에 성격·건당 시간을 넣었다. 설치 때 계정마다 학습 활용 끄기를 안내하고, 끈 것을 확인한 팀원(`training_off.txt`)은 기밀 막기 없이 쪼갠 일을 맡긴다 · States the goal (tokens, time, and each member's character) and adds character and time per task to the team table. Setup now walks through turning off training in each account; members listed in `training_off.txt` are no longer blocked and take confidential work in pieces
 - **1.1.1** (2026-11-21) — PowerShell 실행 정책으로 `npm.ps1` 이 막힐 때 `npm.cmd`·`codex.cmd`·`copilot.cmd` 로 부르는 안내 · Documented the `.cmd` workaround when PowerShell's execution policy blocks `npm.ps1` ([#1](https://github.com/bluebabo/claude-ai-team/issues/1))
 - **1.1.0** (2026-11-16) — 「늘 쓰기」 단계: 설치할 때 늘 쓸지 묻고, 원하면 `CLAUDE.md` 에 한 줄을 넣는다 · Always-on step: one line in `CLAUDE.md` so every task starts with the division of work
@@ -288,10 +291,11 @@ MIT. 각 CLI 와 모델은 그 제공사의 약관을 따른다. 이 도구는 �
 
 ### Install
 
-1. Clone this repository into Claude Code's skills folder (`.claude/skills/claude-ai-team/` for one project, or `~/.claude/skills/claude-ai-team/` for all):
+1. Clone this repository into this PC's Claude Code user skills folder (works in every project; for one project only, use that project's `.claude\skills\claude-ai-team`):
    ```
-   git clone https://github.com/bluebabo/claude-ai-team .claude/skills/claude-ai-team
+   git clone https://github.com/bluebabo/claude-ai-team "%USERPROFILE%\.claude\skills\claude-ai-team"
    ```
+   Create no other folders — results and logs stay in `_work\` inside the skill folder
 2. Python 3.8+ (`py` launcher or `python`). To use another Python: `set AI_PYTHON=C:\path\to\python.exe`
 3. Install and log in **only** to the members you plan to use (manual login):
 

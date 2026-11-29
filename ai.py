@@ -42,8 +42,9 @@ def find(exe):
     return None if p and 'copilot-shim' in p else p  # VS Code 안의 shim 은 CLI 가 아니다
 
 
-# 차장 모델 별명 (2026-11 기준: 기본 Hydrogen, 복잡한 일만 Argon). 버전이 바뀌어도 가족·등급으로 최신 판을 찾는다
-AGY_ALIAS = {'basic': ('hydrogen', 'medium'), 'light': ('hydrogen', 'low'), 'deep': ('argon', 'high')}
+# 차장 모델 별명 (2026-11 기준: 기본 Hydrogen, 고급 추론 Neon, 가장 높은 모델 Carbon — Argon 자리를 이었다). 버전이 바뀌어도 가족·등급으로 최신 판을 찾는다
+AGY_ALIAS = {'basic': ('hydrogen', 'medium'), 'light': ('hydrogen', 'low'), 'think': ('neon', 'high'), 'deep': ('carbon', 'high')}
+AGY_OLD = {'argon'}  # 밀려난 가족 — 목록에 남아 있어도 「새 가족」 알림을 내지 않는다
 # 옛 가족이 목록에 남은 채 새 가족이 나오면 옛것을 계속 써서 성능만 잃는다 → 더 새 버전 가족으로 옮겨 탄다. deep 은 알림만
 AGY_FOLLOW = ('basic', 'light')
 
@@ -71,7 +72,7 @@ def agy_model(name):
         if m := re.fullmatch(rf'gemini-([\d.]+)-([a-z]+)-{re.escape(grade)}', line.split('\t', 1)[0]):
             ver[m[2]] = max(ver.get(m[2], ((), '')), (tuple(map(int, m[1].split('.'))), m[0]))
     mine = ver.get(family, ((), ''))[0]
-    new = [f for f in ver if f not in {a[0] for a in AGY_ALIAS.values()} and ver[f][0] >= mine]
+    new = [f for f in ver if f not in {a[0] for a in AGY_ALIAS.values()} | AGY_OLD and ver[f][0] >= mine]
     if new:
         f = max(new, key=lambda f: ver[f][0])
         if name in AGY_FOLLOW and ver[f][0] > mine:
@@ -126,7 +127,7 @@ def status():
         m = json.load(urllib.request.urlopen('http://localhost:11434/api/tags', timeout=3))['models']
         print('  ollama 모델: ' + ', '.join(x['name'] for x in m))
     except OSError:
-        print('  ollama 서버 응답 없음 — 트레이 앱을 켠다')
+        print('  ollama 서버 꺼짐 — 인턴을 부르면 저절로 띄운다 (트레이 앱을 켜 둬도 된다)')
 
 
 def safe():
@@ -154,7 +155,21 @@ def attach(task, files, seat, d):
     return task
 
 
+def ollama_up(secs=30):
+    # 트레이 앱을 안 켜 서버가 꺼져 있으면 「연결 거부」로 바로 실패했다 (2026-11 실측) → 직접 띄우고 기다린다
+    for i in range(secs + 1):
+        try:
+            urllib.request.urlopen('http://localhost:11434/api/tags', timeout=3)
+            return
+        except OSError:
+            if i == 0 and find('ollama'):
+                subprocess.Popen([find('ollama'), 'serve'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW)
+            time.sleep(1)
+
+
 def ollama(task, model, secs):
+    ollama_up()
     model = model or 'qwen2.5:7b'
     if 'cloud' in model:
         return 'ERROR', '', 'ollama 클라우드 모델은 종량 요금 위험으로 금지'
@@ -203,7 +218,8 @@ def run(seat, task_file, files, minutes=10, model=None, secret_ok=False):
     key = seat
     if seat == 'agy':  # /usage 의 한도 묶음: Gemini · Claude+GPT · Argon — 묶음끼리 따로 잠긴다
         model = agy_model(model)
-        g = 'argon' if 'argon' in (model or '') else (model or 'gemini').split('-')[0]
+        # Carbon 은 Argon 자리를 이었지만 한도 묶음은 미확인 — 따로 쉬게 해 Gemini 묶음(basic·light·think)까지 막지 않는다
+        g = next((f for f in ('argon', 'carbon') if f in (model or '')), (model or 'gemini').split('-')[0])
         key = 'agy:' + {'gpt': 'claude'}.get(g, g)
     elif seat == 'codex':  # ChatGPT 무료 로그인에서 되는 모델 (2026-11 시험)
         model = model or 'gpt-6-luna'
